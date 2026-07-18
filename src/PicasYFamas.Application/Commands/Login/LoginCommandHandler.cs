@@ -11,12 +11,14 @@ namespace PicasYFamas.Application.Commands.Login;
 public class LoginCommandHandler : IRequestHandler<LoginCommand, AuthResponseDto>
 {
     private readonly IPlayerRepository _playerRepository;
+    private readonly IGameRepository _gameRepository;
     private readonly IJwtService _jwtService;
     private readonly IPasswordHasher _passwordHasher;
 
-    public LoginCommandHandler(IPlayerRepository playerRepository, IJwtService jwtService, IPasswordHasher passwordHasher)
+    public LoginCommandHandler(IPlayerRepository playerRepository, IGameRepository gameRepository, IJwtService jwtService, IPasswordHasher passwordHasher)
     {
         _playerRepository = playerRepository;
+        _gameRepository = gameRepository;
         _jwtService = jwtService;
         _passwordHasher = passwordHasher;
     }
@@ -29,8 +31,9 @@ public class LoginCommandHandler : IRequestHandler<LoginCommand, AuthResponseDto
             throw new DomainException("Invalid email or password.");
 
         var token = _jwtService.GenerateToken(player.Id, player.Email);
+        var activeGame = await _gameRepository.GetActiveGameByPlayerAsync(player.Id, cancellationToken);
 
-        return new AuthResponseDto(player.Id, token);
+        return new AuthResponseDto(player.Id, token, activeGame?.Id);
     }
 }
 

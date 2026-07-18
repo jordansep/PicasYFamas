@@ -27,7 +27,7 @@ public class CreateGameCommandHandler : IRequestHandler<CreateGameCommand, Start
 
         var activeGame = await _gameRepository.GetActiveGameByPlayerAsync(request.PlayerId, cancellationToken);
         if (activeGame != null)
-            throw new DomainException("You already have an active game. Finish it before starting a new one.");
+            return new StartGameResponseDto(activeGame.Id, activeGame.PlayerId, activeGame.CreatedAt);
 
         var game = new Game(request.PlayerId);
         await _gameRepository.AddAsync(game, cancellationToken);

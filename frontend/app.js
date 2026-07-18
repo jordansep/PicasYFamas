@@ -147,7 +147,13 @@ $('#loginForm').addEventListener('submit', async (e) => {
   const password = $('#loginPassword').value;
 
   if (!email || !password) {
-    errEl.textContent = 'Completá email y contraseña.';
+    errEl.textContent = 'Eh guaso, ¿te creé que soy adivino? Poné el email y la contraseña.';
+    return;
+  }
+
+  const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+  if (!emailRegex.test(email)) {
+    errEl.textContent = 'Ese email es más trucho que billete de tres pesos. Poné uno de verdad.';
     return;
   }
 
@@ -177,7 +183,28 @@ $('#registerForm').addEventListener('submit', async (e) => {
   const password = $('#regPassword').value;
 
   if (!firstname || !lastname || !email || !password || !age) {
-    errEl.textContent = 'Completá todos los campos.';
+    errEl.textContent = 'Completá todos los campos, no seas vago.';
+    return;
+  }
+
+  if (firstname.length < 2 || lastname.length < 2) {
+    errEl.textContent = '¿Ese nombre tenés? Poné algo de más de dos letras, fantasma.';
+    return;
+  }
+
+  if (age < 1 || age > 120) {
+    errEl.textContent = '¿Qué edad tenés, culiao? Poné un número de verdad.';
+    return;
+  }
+
+  const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+  if (!emailRegex.test(email)) {
+    errEl.textContent = 'Ese email es más trucho que billete de tres pesos. Poné uno de verdad.';
+    return;
+  }
+
+  if (password.length < 6) {
+    errEl.textContent = '¡Esa contraseña te la adivina hasta mi abuela! Minimo 6 caracteres.';
     return;
   }
 
@@ -206,6 +233,15 @@ function setLoading(selector, loading) {
 function onAuthSuccess(data) {
   state.token = data.token;
   state.playerId = data.playerId;
+  
+  // Clear any stale gameId from previous sessions
+  state.gameId = null;
+  localStorage.removeItem(LS.gameId);
+  
+  if (data.activeGameId) {
+    state.gameId = data.activeGameId;
+    localStorage.setItem(LS.gameId, data.activeGameId);
+  }
   localStorage.setItem(LS.token, data.token);
   localStorage.setItem(LS.playerId, data.playerId);
   enterGameView();
@@ -225,7 +261,27 @@ function logout(silent) {
   if (!silent) toast('Sesión cerrada.');
 }
 
-$('#logoutBtn').addEventListener('click', () => logout(false));
+$('#logoutBtn').addEventListener('click', () => {
+  if (state.gameId) {
+    if (confirm("¿Estás seguro que deseas cerrar?")) {
+      if (confirm("¿Estás seguro culiao?")) {
+        logout(false);
+      }
+    }
+  } else {
+    logout(false);
+  }
+});
+
+// Confirmación al intentar cerrar o recargar la pestaña
+window.addEventListener('beforeunload', (e) => {
+  if (state.gameId) {
+    // Nota: Los navegadores modernos ignoran el texto personalizado en beforeunload,
+    // pero igual mostramos el cuadro de diálogo por defecto del navegador.
+    e.preventDefault();
+    e.returnValue = '';
+  }
+});
 
 // ---------------------------------------------------------
 // Vista de juego
@@ -260,12 +316,7 @@ $('#startGameBtn').addEventListener('click', async () => {
     const data = await api('/start', { method: 'POST', auth: true });
     state.gameId = data.gameId;
     localStorage.setItem(LS.gameId, data.gameId);
-    $('#scoreboard').innerHTML = '';
-    $('#gameStatusLabel').textContent = 'EN CURSO';
-    $('#attemptsPill').textContent = '0 intentos';
-    showGamePanel();
-    clearDigits();
-    focusFirstDigit();
+    await restoreGame();
   } catch (err) {
     toast(err.message);
   } finally {
@@ -284,9 +335,19 @@ async function restoreGame() {
     showGamePanel();
     clearDigits();
 
-    const finished = guesses.some(g => g.isWinner) || /won|ganad/i.test(game.status || '');
+    const finished = /won|ganad|lost|perdid/i.test(game.status || '');
     if (finished) {
       $('#guessForm').classList.add('hidden');
+      if (!/won|ganad/i.test(game.status || '')) {
+         // Show loss overlay if they refresh the page on a lost game
+         $('#winOverlay').querySelector('.winOverlay__title').textContent = '¡AL LOBBY!';
+         $('#winSub').textContent = `El número era ${game.secretNumber}. ¡Malísimo, dedicate a otra cosa, culiao!`;
+         show($('#winOverlay'));
+      } else {
+         $('#winOverlay').querySelector('.winOverlay__title').textContent = '¡GANASTE, CULIAO!';
+         $('#winSub').textContent = `¡Qué ojete! Adivinaste en ${guesses.length} intento${guesses.length === 1 ? '' : 's'}.`;
+         show($('#winOverlay'));
+      }
     } else {
       $('#guessForm').classList.remove('hidden');
       focusFirstDigit();
@@ -303,6 +364,7 @@ function translateStatus(status) {
   if (!status) return 'EN CURSO';
   const s = status.toLowerCase();
   if (s.includes('won') || s.includes('finish') || s.includes('ganad')) return 'GANADA';
+  if (s.includes('lost') || s.includes('perdid')) return 'PERDIDA';
   if (s.includes('progress') || s.includes('curso')) return 'EN CURSO';
   return status.toUpperCase();
 }
@@ -365,12 +427,12 @@ $('#guessForm').addEventListener('submit', async (e) => {
   const guess = digitInputs.map(d => d.value).join('');
 
   if (guess.length !== 4) {
-    errEl.textContent = 'Completá los 4 dígitos.';
+    errEl.textContent = 'Faltan números, pichón. ¿Te comiste uno?';
     shakeDigits();
     return;
   }
   if (new Set(guess).size !== 4) {
-    errEl.textContent = 'Los 4 dígitos deben ser distintos.';
+    errEl.textContent = '¡No podés repetir números, culiao! Leé las reglas.';
     shakeDigits();
     return;
   }
@@ -389,11 +451,33 @@ $('#guessForm').addEventListener('submit', async (e) => {
     clearDigits();
 
     if (result.isFinished) {
-      $('#gameStatusLabel').textContent = 'GANADA';
+      if (result.status === 'Won') {
+        $('#gameStatusLabel').textContent = 'GANADA';
+        $('#winSub').textContent = `¡Qué ojete! Pegaste el ${guess} en ${guesses.length} intento${guesses.length === 1 ? '' : 's'}.`;
+        $('#winOverlay').querySelector('.winOverlay__title').textContent = '¡GANASTE, CULIAO!';
+      } else {
+        $('#gameStatusLabel').textContent = 'PERDIDA';
+        $('#winSub').textContent = `El número era ${result.secretNumber}. ¡Malísimo, dedicate a otra cosa, culiao!`;
+        $('#winOverlay').querySelector('.winOverlay__title').textContent = '¡AL LOBBY!';
+      }
       $('#guessForm').classList.add('hidden');
-      $('#winSub').textContent = `${result.message} · ${guesses.length} intento${guesses.length === 1 ? '' : 's'}`;
       show($('#winOverlay'));
     } else {
+      const lastGuess = guesses[guesses.length - 1];
+      if (lastGuess) {
+         if (lastGuess.picas === 0 && lastGuess.famas === 0) {
+            const burlas = [
+               '¡Más perdido que chupete en el traste! Cero todo.',
+               'Cero picas, cero famas. Dedicate a otra cosa, culiao.',
+               '¡Ay, mi dio! Ni de casualidad le pegás a uno.'
+            ];
+            errEl.textContent = burlas[Math.floor(Math.random() * burlas.length)];
+         } else if (lastGuess.picas > 0 && lastGuess.famas === 0) {
+            errEl.textContent = '¡Andás cerca, pero desordenado como pieza de soltero!';
+         } else if (lastGuess.famas === 3) {
+            errEl.textContent = '¡Ufff, te falta un pelito nomás! ¡Metéle!';
+         }
+      }
       focusFirstDigit();
     }
   } catch (err) {
@@ -503,6 +587,64 @@ function buildScoreRow(g) {
   resize();
   requestAnimationFrame(tick);
 })();
+
+// ---------------------------------------------------------
+// Dashboard
+// ---------------------------------------------------------
+$('#dashboardBtn')?.addEventListener('click', () => {
+  hide($('#view-game'));
+  show($('#view-dashboard'));
+  loadMockDashboardData();
+});
+
+$('#backToGameBtn')?.addEventListener('click', () => {
+  hide($('#view-dashboard'));
+  show($('#view-game'));
+});
+
+function loadMockDashboardData() {
+  $('#statTotalGames').textContent = '1,337';
+  $('#statTotalPlayers').textContent = '42';
+  $('#statBestStreak').textContent = '7';
+
+  const leaderboard = [
+    { name: 'Jere', wins: 50, avg: 3.2 },
+    { name: 'Marcos', wins: 45, avg: 3.5 },
+    { name: 'Santi', wins: 42, avg: 4.1 },
+    { name: 'GamerX', wins: 30, avg: 5.0 },
+    { name: 'NoobMaster', wins: 12, avg: 7.8 }
+  ];
+
+  const tbody = $('#leaderboardBody');
+  tbody.innerHTML = '';
+  leaderboard.forEach((player, idx) => {
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
+      <td>#${idx + 1}</td>
+      <td>${player.name}</td>
+      <td>${player.wins}</td>
+      <td>${player.avg}</td>
+    `;
+    tbody.appendChild(tr);
+  });
+
+  const attemptsData = [6, 4, 7, 3, 5, 4, 8, 3, 4, 5];
+  const chart = $('#attemptsChart');
+  chart.innerHTML = '';
+  const maxAttempt = Math.max(...attemptsData, 10);
+  
+  attemptsData.forEach((val, idx) => {
+    const height = (val / maxAttempt) * 100;
+    const col = document.createElement('div');
+    col.className = 'bar-col';
+    col.innerHTML = `
+      <span class="bar-val">${val}</span>
+      <div class="bar" style="height: ${height}%; animation: growUp 0.5s ease-out;"></div>
+      <span class="bar-label">#${idx + 1}</span>
+    `;
+    chart.appendChild(col);
+  });
+}
 
 // ---------------------------------------------------------
 // Arranque

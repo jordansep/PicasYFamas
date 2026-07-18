@@ -136,9 +136,9 @@ Mocks necesarios: `IGameRepository`, `IPlayerRepository`
 
 Casos a cubrir:
 - [ ] Jugador no encontrado → lanza `DomainException("Player not found.")`
-- [ ] Jugador con juego activo → lanza `DomainException("You already have an active game...")`
+- [ ] Jugador con juego activo → retorna `StartGameResponseDto` con la info del juego existente
 - [ ] Flujo exitoso → retorna `StartGameResponseDto` con `GameId`, `PlayerId`, `CreatedAt`
-- [ ] Verifica que `IGameRepository.AddAsync()` es llamado exactamente una vez
+- [ ] Verifica que `IGameRepository.AddAsync()` es llamado exactamente una vez (solo si no haba juego activo)
 
 ---
 
@@ -170,7 +170,7 @@ Casos a cubrir:
 - [ ] `POST /login` con credenciales incorrectas → `400 BadRequest`
 - [ ] `POST /start` sin token → `401 Unauthorized`
 - [ ] `POST /start` con token válido → `200 OK` con `gameid`, `playerid`, `createat`
-- [ ] `POST /start` con juego activo existente → `400 BadRequest`
+- [ ] `POST /start` con juego activo existente → `200 OK` con la información del juego existente
 - [ ] `POST /guess` sin token → `401 Unauthorized`
 - [ ] `POST /guess` con número inválido → `400 BadRequest`
 - [ ] `POST /guess` con número válido → `200 OK` con mensaje de pistas

@@ -38,8 +38,9 @@ public class MakeGuessCommandHandler : IRequestHandler<MakeGuessCommand, GuessRe
         await _gameRepository.UpdateAsync(game, cancellationToken);
 
         bool isFinished = game.Status != GameStatus.InProgress;
+        string? secretNumber = isFinished ? game.SecretNumberValue : null;
 
-        return new GuessResultDto(result.Pica, result.Fama, result.Message, isFinished);
+        return new GuessResultDto(result.Pica, result.Fama, result.Message, isFinished, game.Status.ToString(), secretNumber);
     }
 }
 

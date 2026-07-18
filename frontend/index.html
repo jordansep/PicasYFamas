@@ -81,6 +81,16 @@
           <button type="submit" class="btn btn--magenta" id="loginSubmit">
             <span class="btn__label">JUGAR</span>
           </button>
+
+          <button type="button" class="btn btn--ghost" style="margin-top: 10px; width: 100%;" onclick="document.getElementById('loginError').textContent = 'jodete por bolud!!'">
+            ¿Olvidaste tu contraseña?
+          </button>
+          <button type="button" class="btn btn--ghost" style="margin-top: 10px; width: 100%;" onclick="document.getElementById('loginError').textContent = 'Cagaste, ¿quién te manda a olvidarte, pedazo de culiadazo?'">
+            Recuperar cuenta
+          </button>
+          <button type="button" class="btn btn--ghost" style="margin-top: 10px; width: 100%;" onclick="document.getElementById('loginError').textContent = 'Tomátela, fantasma. Registrate primero, no seas chuncano.'">
+            Ingresar como invitado
+          </button>
         </form>
 
         <!-- REGISTER FORM -->
@@ -124,7 +134,10 @@
         <span class="hud__label">JUGADOR</span>
         <span class="hud__value" id="playerIdShort">—</span>
       </div>
-      <button id="logoutBtn" class="btn btn--ghost btn--xs">SALIR</button>
+      <div style="display: flex; gap: 10px;">
+        <button id="dashboardBtn" class="btn btn--ghost btn--xs">ESTADÍSTICAS</button>
+        <button id="logoutBtn" class="btn btn--ghost btn--xs">SALIR</button>
+      </div>
     </div>
 
     <div class="cabinet">
@@ -159,6 +172,18 @@
           </form>
           <p class="errMsg" id="guessError"></p>
 
+          <div style="display: flex; gap: 10px; margin-top: 15px; margin-bottom: 15px; justify-content: center; flex-wrap: wrap;">
+            <button type="button" class="btn btn--ghost btn--xs" onclick="document.getElementById('guessError').textContent = '¡Andá a laburar, vago culiao! Pensá un poco que no cuesta nada.'">
+              Pedir Pista
+            </button>
+            <button type="button" class="btn btn--ghost btn--xs" onclick="document.getElementById('guessError').textContent = '¿Qué te hacé el vivo, cara de ocote? Adiviná como la gente.'">
+              Ver Número Secreto
+            </button>
+            <button type="button" class="btn btn--ghost btn--xs" onclick="document.getElementById('guessError').textContent = '¡Ayyyy mami, ayudame! Jajaja, sobaco ilustrado. Jugá bien.'">
+              Botón de Pánico
+            </button>
+          </div>
+
           <div class="legend">
             <span class="legend__item"><i class="dot dot--cyan"></i> PICA = dígito correcto, lugar incorrecto</span>
             <span class="legend__item"><i class="dot dot--magenta"></i> FAMA = dígito correcto, lugar correcto</span>
@@ -168,6 +193,60 @@
             <!-- filas de intentos generadas por JS -->
           </div>
 
+        </div>
+
+      </div>
+    </div>
+  </section>
+
+  <!-- VISTA: DASHBOARD -->
+  <section id="view-dashboard" class="view hidden">
+    <div class="hud">
+      <div class="hud__left">
+        <span class="hud__label">PANEL DE CONTROL</span>
+      </div>
+      <button id="backToGameBtn" class="btn btn--ghost btn--xs">VOLVER AL JUEGO</button>
+    </div>
+
+    <div class="cabinet">
+      <div class="cabinet__header">
+        <span class="cabinet__title">ESTADÍSTICAS GLOBALES</span>
+      </div>
+      <div class="cabinet__body" style="padding: 1rem;">
+        
+        <div class="dashboard-stats">
+          <div class="stat-card">
+            <span class="stat-title">PARTIDAS JUGADAS</span>
+            <span class="stat-value t-cyan" id="statTotalGames">0</span>
+          </div>
+          <div class="stat-card">
+            <span class="stat-title">JUGADORES</span>
+            <span class="stat-value t-magenta" id="statTotalPlayers">0</span>
+          </div>
+          <div class="stat-card">
+            <span class="stat-title">MAYOR RACHA</span>
+            <span class="stat-value t-cream" id="statBestStreak">0</span>
+          </div>
+        </div>
+
+        <h3 class="dash-subtitle t-cyan">TOP 5 JUGADORES (VICTORIAS)</h3>
+        <table class="leaderboard-table">
+          <thead>
+            <tr>
+              <th>RANGO</th>
+              <th>JUGADOR</th>
+              <th>VICTORIAS</th>
+              <th>INTENTOS (PROM)</th>
+            </tr>
+          </thead>
+          <tbody id="leaderboardBody">
+            <!-- Dinámico -->
+          </tbody>
+        </table>
+        
+        <h3 class="dash-subtitle t-magenta" style="margin-top: 1.5rem;">INTENTOS HASTA GANAR (ÚLTIMAS PARTIDAS)</h3>
+        <div class="bar-chart" id="attemptsChart">
+            <!-- Dinámico -->
         </div>
 
       </div>
